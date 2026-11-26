@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0F4C3A">
+<title>Fuddy, your food buddy</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;800&amp;family=Inter:wght@400;600&amp;display=swap">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0F4C3A;color:#fff;font-family:Inter,system-ui,sans-serif}
+main{max-width:430px;margin:0 auto;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;justify-content:space-between;gap:24px;padding:40px 24px 32px}
+h1,h2,.brand{font-family:'Bricolage Grotesque',sans-serif;font-weight:800;margin:0}
+h1{font-size:clamp(40px,13vw,56px);line-height:1.02}
+h2{font-size:40px;line-height:1.1}
+p{margin:0;font-size:17px;line-height:1.5}
+.brand{font-size:28px;color:#FFC845}
+.stack{display:flex;flex-direction:column;gap:12px}
+.muted{font-size:14px;color:#D5E8E0}
+.row{display:flex;justify-content:space-between;align-items:center}
+.bar{height:6px;border-radius:3px;background:#2A6B56}
+.bar div{height:6px;border-radius:3px;background:#FFC845}
+button{min-height:56px;border:0;border-radius:16px;font:600 17px Inter,system-ui,sans-serif;cursor:pointer}
+.primary{background:#FFC845;color:#17251F}
+.white{background:#fff;color:#17251F}
+.ghost{background:transparent;color:#fff;border:2px solid #8FC1AE}
+.link{background:transparent;color:#fff;min-height:44px;min-width:64px;padding:0;text-align:left}
+button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.card{background:#fff;color:#17251F;border-radius:24px;padding:28px 24px;display:flex;flex-direction:column;gap:16px}
+.tags{display:flex;flex-wrap:wrap;gap:8px}
+.tags span{padding:6px 12px;border-radius:999px;background:#E4F0EB;font-size:14px;font-weight:600}
+.label{font-weight:600;color:#FFC845}
+</style>
+</head>
+<body>
+<main id="app" aria-live="polite"></main>
+<noscript>Fuddy needs JavaScript to run.</noscript>
+<script>
+// Each question maps to one food trait. A food scores 1 (yes), 0.5 (sometimes) or 0 (no).
+const QUESTIONS = {
+  sweet:   ['Craving something sweet?', 'Sweet'],
+  soup:    ['Want something soupy and warm?', 'Soupy'],
+  rice:    ['Should it come with rice?', 'Rice'],
+  noodle:  ['In the mood for noodles?', 'Noodles'],
+  chicken: ['Feel like chicken?', 'Chicken'],
+  beef:    ['Feel like beef?', 'Beef'],
+  seafood: ['How about fish or seafood?', 'Fish or seafood'],
+  veg:     ['Want mostly vegetables?', 'Veggie-heavy'],
+  spicy:   ['Do you want it spicy?', 'Spicy'],
+  fried:   ['Something fried or stir-fried?', 'Fried'],
+  light:   ['Just a light bite?', 'Light'],
+  local:   ['Sticking to Indonesian food?', 'Indonesian'],
+  cold:    ['Something icy cold?', 'Cold']
+};
+
+// name, description, traits that are 1, traits that are 0.5
+const FOODS = [
+  ['Nasi goreng', 'Smoky fried rice, best with a fried egg on top.', 'rice fried local', 'spicy chicken'],
+  ['Ayam geprek', 'Crispy fried chicken smashed with sambal, served with rice.', 'rice chicken spicy fried local', ''],
+  ['Nasi Padang with rendang', 'Rice with slow-cooked spiced beef and your choice of sides.', 'rice beef spicy local', ''],
+  ['Soto ayam', 'Turmeric chicken soup with herbs and a squeeze of lime.', 'soup chicken local', 'rice light'],
+  ['Rawon', 'Black beef soup from East Java, flavoured with keluak.', 'soup rice beef local', ''],
+  ['Bakso', 'Springy meatballs in hot broth, often with noodles.', 'soup beef local', 'noodle light'],
+  ['Mie ayam', 'Seasoned noodles topped with soy-braised chicken.', 'noodle chicken local', 'soup'],
+  ['Mie goreng', 'Wok-fried noodles with vegetables and sweet soy sauce.', 'noodle fried local', 'spicy chicken'],
+  ['Ramen', 'Japanese noodles in a deep, savoury broth.', 'soup noodle', 'chicken spicy'],
+  ['Pho bo', 'Vietnamese rice noodle soup with beef and fresh herbs.', 'soup noodle beef', 'light'],
+  ['Sate ayam', 'Grilled chicken skewers with peanut sauce.', 'chicken local', 'rice light'],
+  ['Ikan bakar', 'Charcoal-grilled fish with sambal and rice.', 'rice seafood local', 'spicy'],
+  ['Pecel lele', 'Fried catfish with sambal, raw greens and rice.', 'rice seafood spicy fried local', ''],
+  ['Tom yum goong', 'Hot and sour Thai prawn soup.', 'soup seafood spicy', 'light'],
+  ['Gado-gado', 'Vegetables, tofu and tempeh under peanut sauce.', 'veg local', 'spicy rice light'],
+  ['Sayur asem', 'Sour tamarind vegetable soup, light and fresh.', 'soup veg local light', 'rice'],
+  ['Salad bowl', 'Fresh greens and toppings when you want it easy.', 'veg light', 'cold chicken'],
+  ['Sushi', 'Vinegared rice with fish and other toppings.', 'rice seafood', 'light cold'],
+  ['Chicken katsu curry', 'Breaded cutlet with Japanese curry and rice.', 'rice chicken fried', 'spicy'],
+  ['Beef burger', 'A juicy patty in a soft bun.', 'beef', 'fried'],
+  ['Pempek', 'Palembang fish cakes in a tangy palm sugar vinegar sauce.', 'seafood fried local light', 'spicy'],
+  ['Martabak manis', 'Thick sweet pancake with chocolate, cheese or peanuts.', 'sweet local', ''],
+  ['Pisang goreng', 'Crispy fried banana, simple and comforting.', 'sweet fried local light', ''],
+  ['Es campur', 'Shaved ice with mixed fruit, jelly and syrup.', 'sweet cold local light', '']
+].map(function (f) {
+  const traits = {};
+  f[3].split(' ').forEach(function (t) { if (t) traits[t] = 0.5; });
+  f[2].split(' ').forEach(function (t) { if (t) traits[t] = 1; });
+  return { name: f[0], desc: f[1], traits: traits };
+});
+
+// How well a food fits one answer (answer: 1 yes, 0 no, null either).
+function fit(value, answer) {
+  if (answer === null) return 1;
+  const match = answer === 1 ? value : 1 - value;
+  return match === 1 ? 1 : match === 0.5 ? 0.6 : 0.05;
+}
+
+function rank(history) {
+  return FOODS.map(function (food, i) {
+    const score = history.reduce(function (s, h) { return s * fit(food.traits[h.key] || 0, h.answer); }, 1);
+    return { food: food, score: score, i: i };
+  }).sort(function (a, b) { return b.score - a.score || a.i - b.i; });
+}
+
+// Next question = the unasked trait that splits the remaining candidates most evenly.
+function nextKey(history, max) {
+  if (history.length >= max) return null;
+  if (history.length === 0) return 'sweet';
+  const ranked = rank(history);
+  const total = ranked.reduce(function (s, r) { return s + r.score; }, 0);
+  if (history.length >= 4 && ranked[0].score / total > 0.6) return null;
+  let best = null, bestGap = 0.48;
+  Object.keys(QUESTIONS).forEach(function (key) {
+    if (history.some(function (h) { return h.key === key; })) return;
+    const p = ranked.reduce(function (s, r) { return s + r.score * (r.food.traits[key] || 0); }, 0) / total;
+    const gap = Math.abs(p - 0.5);
+    if (gap < bestGap) { best = key; bestGap = gap; }
+  });
+  return best;
+}
+
+const MAX = 8;
+let state = { started: false, history: [], skip: 0 };
+const app = document.getElementById('app');
+
+function set(change) { state = Object.assign({}, state, change); render(); }
+function answer(key, value) { set({ history: state.history.concat([{ key: key, answer: value }]) }); }
+
+// All text below comes from the lists above, never from user input.
+function render() {
+  const history = state.history;
+  if (!state.started) {
+    app.innerHTML = '<div class="brand">Fuddy</div>' +
+      '<div class="stack"><h1>Don\'t know what to eat?</h1><p>Answer a few quick questions. Your food buddy will pick something for you.</p></div>' +
+      '<button class="primary" data-a="start">Find my food</button>';
+    return;
+  }
+  const ranked = rank(history);
+  const key = nextKey(history, MAX);
+  if (key) {
+    const left = ranked.filter(function (r) { return r.score >= ranked[0].score * 0.5; }).length;
+    app.innerHTML = '<div class="stack"><div class="row"><button class="link" data-a="back">Back</button>' +
+      '<span class="muted">Question ' + (history.length + 1) + ' of up to ' + MAX + '</span></div>' +
+      '<div class="bar"><div style="width:' + (history.length / MAX * 100) + '%"></div></div>' +
+      '<div class="muted">' + (left === 1 ? '1 strong match so far' : left + ' dishes still in the running') + '</div></div>' +
+      '<h2>' + QUESTIONS[key][0] + '</h2>' +
+      '<div class="stack"><button class="primary" data-a="yes">Yes</button><button class="white" data-a="no">No</button>' +
+      '<button class="ghost" data-a="either">Either is fine</button></div>';
+    return;
+  }
+  const close = ranked.filter(function (r) { return r.score >= ranked[0].score * 0.3; });
+  const pool = close.length >= 3 ? close : ranked.slice(0, 3);
+  const at = state.skip % pool.length;
+  const pick = pool[at].food;
+  const tags = Object.keys(pick.traits).filter(function (t) { return pick.traits[t] === 1; })
+    .map(function (t) { return '<span>' + QUESTIONS[t][1] + '</span>'; }).join('');
+  app.innerHTML = '<div class="label">' + (at === 0 ? 'Your food buddy says' : 'How about this instead') + '</div>' +
+    '<div class="card"><h2>' + pick.name + '</h2><p>' + pick.desc + '</p><div class="tags">' + tags + '</div></div>' +
+    '<div class="stack"><div class="muted">Also worth a try</div><strong>' +
+    [1, 2].map(function (n) { return pool[(at + n) % pool.length].food.name; }).join(' · ') + '</strong></div>' +
+    '<div class="stack"><button class="primary" data-a="another">Not this one, show another</button>' +
+    '<button class="ghost" data-a="restart">Start over</button></div>';
+}
+
+app.addEventListener('click', function (e) {
+  const button = e.target.closest('button');
+  if (!button) return;
+  const a = button.dataset.a;
+  const history = state.history;
+  if (a === 'start') set({ started: true, history: [], skip: 0 });
+  else if (a === 'restart') set({ started: false, history: [], skip: 0 });
+  else if (a === 'another') set({ skip: state.skip + 1 });
+  else if (a === 'back') history.length ? set({ history: history.slice(0, -1) }) : set({ started: false });
+  else answer(nextKey(history, MAX), a === 'yes' ? 1 : a === 'no' ? 0 : null);
+});
+
+render();
+</script>
+</body>
+</html>
